@@ -42,6 +42,12 @@ W Swagger UI użyj tego przykładu dla `POST /calculate`:
 }
 ```
 
+### Przykład odpowiedzi z API
+
+Swagger pokazuje wynik `POST /calculate` dla przykładowego przepływu. API zwróciło HTTP 200, liczbę Reynoldsa około 50 777 i spadek ciśnienia około 2,18 kPa.
+
+[![Swagger UI z wynikiem obliczeń i kodem HTTP 200](docs/images/swagger-calculate.png)](docs/images/swagger-calculate.png)
+
 Sprawdź logi poleceniem `docker compose logs app proxy`. Zatrzymaj środowisko
 poleceniem `docker compose down`.
 
