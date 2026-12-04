@@ -1,0 +1,31 @@
+trigger:
+  - main
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - task: UsePythonVersion@0
+    inputs:
+      versionSpec: '3.11'
+
+  - bash: |
+      set -euo pipefail
+      python -m pip install -r requirements.txt
+      python -m pytest -q
+    displayName: Test API
+
+  - bash: |
+      set -euo pipefail
+      docker compose config --quiet
+      docker build --tag "$FLOW_IMAGE" .
+      container_id=$(docker run --detach --rm --publish 127.0.0.1:8500:8000 "$FLOW_IMAGE")
+      trap 'docker rm --force "$container_id" >/dev/null 2>&1 || true' EXIT
+      if ! curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 \
+        http://127.0.0.1:8500/health; then
+        docker logs "$container_id"
+        exit 1
+      fi
+    displayName: Build and verify container
+    env:
+      FLOW_IMAGE: flow-analysis-system:$(Build.BuildId)

@@ -1,0 +1,13 @@
+services:
+  app:
+    build: .
+    image: flow-analysis-system:1.0
+  proxy:
+    image: nginx:alpine
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8500:80"
+    volumes:
+      - ./deploy/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro

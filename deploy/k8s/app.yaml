@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flow-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: flow-api
+  template:
+    metadata:
+      labels:
+        app: flow-api
+    spec:
+      containers:
+        - name: app
+          image: flow-analysis-system:1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: flow-api
+spec:
+  type: ClusterIP
+  selector:
+    app: flow-api
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
