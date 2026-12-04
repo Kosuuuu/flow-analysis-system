@@ -1,8 +1,9 @@
 # Fluid Flow Analysis System
 
-API w Pythonie, które dla podanej długości i średnicy rury oraz przepływu
-objętościowego oblicza liczbę Reynoldsa, określa reżim przepływu i szacuje
-spadek ciśnienia z równania Darcy’ego–Weisbacha.
+API w Pythonie do obliczania liczby Reynoldsa i spadku ciśnienia w rurze.
+Podajesz długość i średnicę rury oraz przepływ objętościowy. Wynik zawiera też
+reżim przepływu. Do oszacowania spadku ciśnienia API stosuje równanie
+Darcy’ego–Weisbacha.
 
 `Python` · `FastAPI` · `pytest` · `Docker Compose` · `Nginx` · `Kubernetes` · `Azure Pipelines`
 
@@ -11,9 +12,6 @@ spadek ciśnienia z równania Darcy’ego–Weisbacha.
 | `GET /docs` | Swagger UI z formularzem do wywołania API |
 | `POST /calculate` | Obliczenia dla podanych parametrów rury i cieczy |
 | `GET /health` | Weryfikacja dostępności procesu HTTP |
-
-W Docker Compose ruch przechodzi przez Nginx do FastAPI. Dostęp z hosta
-prowadzi przez port `8500`. Backend odpowiada na `app:8000` w sieci Compose.
 
 ## Docker Compose i Nginx
 
@@ -28,9 +26,9 @@ curl.exe -fsS http://localhost:8500/health
 Oczekiwana odpowiedź: `{"status":"ok"}`. Swagger UI jest dostępne pod
 `http://localhost:8500/docs`. Na Linuksie użyj `curl` zamiast `curl.exe`.
 
-Żądanie przechodzi od portu `8500` hosta do Nginxa na porcie `80` w kontenerze.
-Nginx przekazuje je do `app:8000` przez sieć Compose. Usługa `app` nie publikuje
-portu na hoście. Jej healthcheck sprawdza `/health` wewnątrz kontenera.
+Nginx przyjmuje ruch z portu `8500` hosta na porcie `80` i przekazuje go do
+`app:8000` w sieci Compose. Backend jest dostępny w tej sieci, a jego
+healthcheck odpytuje `/health` wewnątrz kontenera.
 
 W Swagger UI użyj tego przykładu dla `POST /calculate`:
 
@@ -44,7 +42,8 @@ W Swagger UI użyj tego przykładu dla `POST /calculate`:
 
 ### Przykład odpowiedzi z API
 
-Swagger pokazuje wynik `POST /calculate` dla przykładowego przepływu. API zwróciło HTTP 200, liczbę Reynoldsa około 50 777 i spadek ciśnienia około 2,18 kPa.
+Dla tych danych `POST /calculate` zwrócił HTTP 200, liczbę Reynoldsa około
+50 777 i spadek ciśnienia około 2,18 kPa.
 
 [![Swagger UI z wynikiem obliczeń i kodem HTTP 200](docs/images/swagger-calculate.png)](docs/images/swagger-calculate.png)
 
@@ -54,9 +53,9 @@ poleceniem `docker compose down`.
 ## Lokalny Kubernetes
 
 Wymagane są Docker, kind i kubectl. Obraz ładowany jest bezpośrednio do lokalnego
-klastra. Deployment utrzymuje dwie repliki API, a Service typu ClusterIP kieruje
-ruch do gotowych podów. Readiness i liveness korzystają z `/health`. W tym
-wariancie port-forward prowadzi bezpośrednio do Service API.
+klastra. Deployment utrzymuje dwie repliki API, a Service typu ClusterIP udostępnia
+je w klastrze. Sondy readiness i liveness sprawdzają `/health`. Do lokalnej próby
+użyj `kubectl port-forward` z nazwą usługi.
 
 ```powershell
 docker build -t flow-analysis-system:1.0 .
@@ -88,14 +87,12 @@ python -m pip install -r requirements.txt
 python -m pytest -q
 ```
 
-Plik `azure-pipelines.yml` uruchamia testy, waliduje konfigurację Compose,
-buduje obraz z identyfikatorem przebiegu i sprawdza `GET /health` w uruchomionym
-kontenerze. W Azure DevOps utwórz pipeline dla repozytorium i wskaż istniejący plik
-`azure-pipelines.yml`. Konfiguracja nie wymaga rejestru obrazów ani wdrożenia do chmury.
+W `azure-pipelines.yml` są testy, sprawdzenie konfiguracji Compose, budowa obrazu
+z tagiem zawierającym identyfikator przebiegu i test `GET /health` w uruchomionym
+kontenerze. W Azure DevOps wybierz to repozytorium i wskaż istniejący plik YAML.
 
 ## Weryfikacja
 
-Dwa testy automatyczne obejmują odpowiedź `/health` i obliczenia pod
-`/calculate`. Oba przeszły. Te dwa endpointy sprawdzono również na uruchomionym
-procesie Uvicorn. Konfiguracje dla kind i Azure Pipelines są przygotowane
-do uruchomienia. Wynik pełnego przebiegu tych środowisk pozostaje do potwierdzenia.
+Lokalnie przeszły oba testy `pytest`. Na uruchomionym API sprawdziłem odpowiedzi
+z `/health` i `/calculate`. Do sprawdzenia pozostały start w `kind` i pierwszy
+przebieg w Azure Pipelines.
